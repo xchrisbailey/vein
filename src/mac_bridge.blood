@@ -49,7 +49,7 @@ pub shareable extern service HemeMacSys {
     fn clipboard_probe(name: [u8]) -> u64 = "heme_mac_clipboard_probe"
     fn clipboard_behavior(name: [u8]) -> u32 = "heme_mac_clipboard_behavior"
     fn clipboard_capture_text(name: [u8], mut out_buf: [u8]) -> u64 = "heme_mac_clipboard_capture_text"
-    fn clipboard_capture_image(name: [u8], mut out_buf: [u8], @ptr mut out_dims: [u32]) -> u64 = "heme_mac_clipboard_capture_image"
+    fn clipboard_capture_image(name: [u8], mut out_buf: [u8], mut out_w: u32, mut out_h: u32) -> u64 = "heme_mac_clipboard_capture_image"
     fn clipboard_capture_files(name: [u8], mut out_buf: [u8]) -> u64 = "heme_mac_clipboard_capture_files"
     fn clipboard_write_text(name: [u8], text: [u8]) -> i32 = "heme_mac_clipboard_write_text"
     fn clipboard_write_image(name: [u8], png: [u8]) -> i32 = "heme_mac_clipboard_write_image"
@@ -477,8 +477,9 @@ pub layer MacPlatformLive: MacPlatform needs { HemeMacSys } {
             }
             .Image => {
                 let buf: Vec<u8> = Vec.filled(CLIP_MAX_IMAGE_BYTES, 0u8)
-                let dims: Vec<u32> = [0u32, 0u32]
-                let ret = HemeMacSys.clipboard_capture_image(empty.view_of(), mut buf.items.slice_mut(0u64, CLIP_MAX_IMAGE_BYTES), mut dims.items.slice_mut(0u64, 2u64))
+                let w: u32 = 0u32
+                let h: u32 = 0u32
+                let ret = HemeMacSys.clipboard_capture_image(empty.view_of(), mut buf.items.slice_mut(0u64, CLIP_MAX_IMAGE_BYTES), mut w, mut h)
                 let status = clip_packed_status(ret)
                 if status != 0u32 {
                     cap.skip = ClipSkip.from_code(status)
@@ -489,8 +490,8 @@ pub layer MacPlatformLive: MacPlatform needs { HemeMacSys } {
                     cap.skip = .TooLarge
                     return move cap
                 }
-                cap.width = dims[0u64].to_u64()
-                cap.height = dims[1u64].to_u64()
+                cap.width = w.to_u64()
+                cap.height = h.to_u64()
                 cap.png = buf.slice(0u64, n)
             }
             .Files => {
